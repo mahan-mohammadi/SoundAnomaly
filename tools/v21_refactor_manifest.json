@@ -1,0 +1,114 @@
+{
+  "baseline": "SoundAnomalyV20.ino",
+  "baseline_sha256": "0a7c454ca43d8c8b2fc1464375416747cb339207f0b65514afebe7734835360f",
+  "fragments": [
+    {
+      "path": "src/firmware/State.h",
+      "first": 27,
+      "last": 256,
+      "sha256": "3ba15273a4d7e5201af29a52ee299a03d02755d9e57bc2df9e616d235b9a9069"
+    },
+    {
+      "path": "src/firmware/Condition.h",
+      "first": 257,
+      "last": 286,
+      "sha256": "2d63e29ed771dd74f5976a4868a2d866e4acfe82da7327e7392ae83f37f12e71"
+    },
+    {
+      "path": "src/firmware/Declarations.h",
+      "first": 287,
+      "last": 330,
+      "sha256": "bdbfd11c5504bcdd393582b31dec1f5402046f82fb821c8d9ac067d6617be562"
+    },
+    {
+      "path": "src/firmware/NumericAndDspInit.h",
+      "first": 331,
+      "last": 375,
+      "sha256": "a537ccb4b6a60939fa8eb7296fc75ad3b6162851beed4c73fd78011fe5ae1eb8"
+    },
+    {
+      "path": "src/firmware/Acquisition.h",
+      "first": 376,
+      "last": 414,
+      "sha256": "91548838836b1955eb962940db600cb0cb3d512d6bec4939c1cdcfedd8296b3c"
+    },
+    {
+      "path": "src/firmware/FeatureExtraction.h",
+      "first": 415,
+      "last": 485,
+      "sha256": "61226e08bde52c4635d0435c67151d38992dd3392d1c602f8233628936041f3d"
+    },
+    {
+      "path": "src/firmware/AdaptiveModel.h",
+      "first": 486,
+      "last": 580,
+      "sha256": "efeb3aa1fe2196c81742f24e3599799d81c91ab1b1462433e725c2d09b6a2add"
+    },
+    {
+      "path": "src/firmware/ModelStorage.h",
+      "first": 581,
+      "last": 663,
+      "sha256": "74cdb36386c504b227ae4e9319db15b3295453350ed7984498c4d34a817af969"
+    },
+    {
+      "path": "src/firmware/EventArchive.h",
+      "first": 664,
+      "last": 787,
+      "sha256": "2e5400d422370563e764ab62dcd790389677f2485134e3374b3bf5dfba8b337c"
+    },
+    {
+      "path": "src/firmware/TrainingWorkspace.h",
+      "first": 788,
+      "last": 827,
+      "sha256": "e986378f52596d7a7f38d7adeb73b2ffc0563b338ef389c6eff119b58137f779"
+    },
+    {
+      "path": "src/firmware/SequenceModels.h",
+      "first": 828,
+      "last": 1126,
+      "sha256": "883dfa7b477db3541a7d3e9361bf248bba93cc798a483d2dec8bbba93fb3b0f1"
+    },
+    {
+      "path": "src/firmware/ModelFitting.h",
+      "first": 1127,
+      "last": 1192,
+      "sha256": "6931cc81df22a52a8b100d35809767681282bcb1fd4766868ac986a01cfc131d"
+    },
+    {
+      "path": "src/firmware/Snapshot.h",
+      "first": 1193,
+      "last": 1236,
+      "sha256": "246019b2606b58d012be9e4df2d4430b617ee0c75b18662f87fb3476da2ca7a7"
+    },
+    {
+      "path": "src/firmware/FrameProcessing.h",
+      "first": 1237,
+      "last": 1337,
+      "sha256": "3947a52cb9b1a0f689e15fd65ee1c95ebe8d0c17d79f8a1c187f1e595faa82a3"
+    },
+    {
+      "path": "src/firmware/HttpApi.h",
+      "first": 1440,
+      "last": 1616,
+      "sha256": "8499c28e14c267b3125ada5f332996b7613f4d059606e382114a544d45b4c84f"
+    },
+    {
+      "path": "src/firmware/ProfileCommands.h",
+      "first": 1617,
+      "last": 1646,
+      "sha256": "a6e0ec4eab5808c8fffd647f44efd82c427d21a479cea09be274f978d0fc50f1"
+    },
+    {
+      "path": "src/firmware/Network.h",
+      "first": 1647,
+      "last": 1665,
+      "sha256": "417004d7a2c017a476eb212541a6d346f7b8eca5732f05000bdfeeea38437518"
+    },
+    {
+      "path": "src/firmware/Runtime.h",
+      "first": 1666,
+      "last": 1794,
+      "sha256": "a01249973564d674c494a206dbe89cdfcd22ac8c915d00de9f66ec7a74ce1bf6"
+    }
+  ]
+}
