@@ -167,6 +167,7 @@ SoundAnomalyV29/
   tools/compare_v27.py # Deterministic V27/V28 vs current comparison
   tools/check_symbols.py # Strong-symbol audit
   tools/replay_audio.py # Hardware-free audio replay
+  tools/evaluate_replay.py # Replay interval confusion and delay metrics
   web/replay_viewer.html # Standalone CSV explorer with synthetic example
   examples/synthetic_replay.csv # Actual synthetic host run
   .github/workflows/ # Optional hosted tests/compile-only automation

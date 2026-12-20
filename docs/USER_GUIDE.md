@@ -376,3 +376,19 @@ python3 tools/replay_audio.py --train normal.wav --monitor separate_test.wav --o
 WAV inputs must be uncompressed 16 kHz mono signed 16-bit PCM, and training and monitoring should come from independent recording sessions. Use at least 40 seconds of representative normal audio; fitting uses the first 1,200 accepted windows (nominally 38.4 s, longer if clipping rejects frames). Trailing training audio is not used. Replay starts a fresh model, pauses adaptation after fitting, and feeds the second recording into the actual firmware loop with simulated ADC packets. Default digital gain maps PCM to 12-bit ADC counts; `--gain` optionally changes that scale. Use the same gain for both recordings. It is not SPL calibration or a simulation of a specific microphone's frequency response. Invalid WAV layouts, insufficient training, and existing output paths are rejected. Raw inputs stay local; the generated CSV contains derived telemetry only.
 
 Open the result CSV in the browser-only explorer. Its `sample_end` and `time_ms` columns are relative to the monitoring file, not wall-clock or actual ADC timestamps. `frame_processed=0` means no new complete frame; invalid/unready values are blank, not zero. Alarm frames are not events or verified detections. Synthetic example counts are not accuracy measures. Real hardware latency, electrical behavior, physical flash durability and field accuracy remain unverified. You can continue software-only development without attempting these hardware tests.
+
+For a local labeled replay, create a label CSV with sorted, non-overlapping intervals:
+
+```csv
+start_ms,end_ms,label
+0,29999,normal
+30000,59999,anomaly
+```
+
+Then run:
+
+```sh
+python3 tools/evaluate_replay.py test.csv labels.csv
+```
+
+The output reports valid-frame confusion counts, unavailable and clipped fractions, and first-alarm delay for detected anomaly intervals. Labels must be `normal` or `anomaly`; unlabeled processed frames are reported separately. These are synthetic replay metrics, not independent accuracy validation or evidence of hardware behavior.
