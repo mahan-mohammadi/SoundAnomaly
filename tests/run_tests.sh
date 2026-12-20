@@ -79,5 +79,49 @@ with tempfile.TemporaryDirectory() as d:
     else: raise AssertionError('Malformed label accepted')
 print('Offline CSV analysis: exact confusion counts, latency, undefined rates and invalid label rejection passed')
 PYTEST
+python3 - <<'PYREPLAYMETRICS'
+import csv, importlib.util, tempfile
+from pathlib import Path
+spec=importlib.util.spec_from_file_location('evaluate_replay','../tools/evaluate_replay.py')
+module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+with tempfile.TemporaryDirectory() as d:
+    replay=Path(d)/'replay.csv'
+    labels=Path(d)/'labels.csv'
+    header=['sample_end','time_ms','frame_processed','valid','clip','alarm','score','threshold','profile','pattern_ready','pattern_kind','harmonic_ready','fundamental_hz','rms']
+    rows=[
+        [256,16,1,1,0,0,0,4.5,1,0,'',0,'',''],
+        [512,32,1,1,0,1,5,4.5,1,0,'',0,'',''],
+        [768,48,1,1,1,1,6,4.5,1,0,'',0,'',''],
+        [1024,64,1,0,0,0,'','','','','',0,'',''],
+        [1280,80,1,1,0,0,1,4.5,1,0,'',0,'',''],
+        [1536,100,1,1,0,0,1,4.5,1,0,'',0,'',''],
+    ]
+    with replay.open('w',newline='') as f:
+        writer=csv.writer(f);writer.writerow(header);writer.writerows(rows)
+    labels.write_text('start_ms,end_ms,label\n0,39,normal\n40,90,anomaly\n')
+    r=module.summarize(replay,labels)
+    assert r['labeled_frame_count']==5
+    assert r['unlabeled_frame_count']==1
+    assert r['confusion_valid_frames']=={'TP':1,'FP':1,'TN':1,'FN':1}
+    assert r['anomaly']['detected_interval_count']==1
+    assert r['detection_delay_ms']['mean']==8
+    assert r['unavailable_rate']==.2
+    assert r['clipped_rate']==.2
+    try:
+        labels.write_text('start_ms,end_ms,label\n0,50,normal\n40,90,anomaly\n')
+        module.summarize(replay,labels)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError('Overlapping replay labels accepted')
+    try:
+        labels.write_text('start_ms,end_ms,label\n0,40,normal\n40,90,anomaly\n')
+        module.summarize(replay,labels)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError('Touching replay labels accepted')
+print('Replay interval metrics: confusion, unavailable, clipping, delay and label validation passed')
+PYREPLAYMETRICS
 node --check dashboard.js
 echo 'Dashboard JavaScript syntax passed'
