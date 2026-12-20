@@ -1,0 +1,26 @@
+name: Host validation
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  host:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify embedded dashboard
+        run: python3 tools/embed_dashboard.py --check
+      - name: Run host tests
+        run: bash tests/run_tests.sh
+
+  sanitizer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run sanitizer host tests
+        run: SANITIZE=1 bash tests/run_tests.sh
