@@ -45,7 +45,7 @@ Local, self-training acoustic anomaly detection for **ESP32-S3-WROOM-1-N16R8** w
 
 ## Retained V24 — Dashboard analytics
 
-- Sticky grouped navigation to monitoring, models, records and device diagnostics. Existing sections and controls are retained.
+- Sticky dropdown navigation grouped into Monitor, Models, Records and Device, plus an Alarm sensitivity panel (slider, presets, apply/save, live score bar, console). Existing sections and controls are retained.
 - Acoustic analytics explorer: detector evidence, frequency descriptors (Hz), spectral shape/repetition (0–1) and frequency-band power (%). Choose a 30, 60 or 120 second window and toggle individual series.
 - Detector Pearson correlation matrix with paired-sample counts on each cell (hover). Requires at least eight valid paired observations in the current profile and threshold context and nonconstant series. The library fingerprint is checked at the existing profile polling cadence; a detected model library change clears the browser history.
 - Download a browser-local CSV containing timestamps, boot/profile/threshold context, validity and the selected measurement family, including blank values for unavailable descriptors. Export before closing/reloading the tab. Browser samples are not raw audio, nor all 62.5 analysis frames per second.
@@ -53,7 +53,7 @@ Local, self-training acoustic anomaly detection for **ESP32-S3-WROOM-1-N16R8** w
 
 ## Retained V23 — Profile lifecycle management
 
-- Replace any existing normal profile with a validated, different `.sa17` model, including when all four slots are occupied. Delete only the last fitted profile, provided at least one will remain. Earlier profile positions never shift.
+- Replace any existing normal profile with a validated, different `.sa17` model, including when all four slots are occupied. Delete any fitted profile, provided at least one will remain; deleting before the last slot renumbers later profiles and resets all condition history.
 - Pause adaptation, finish any evaluation, and wait for idle monitoring. The controls require an explicit history-reset confirmation and the current boot ID, library revision and selected model hash. Back up the outgoing model and all history CSVs first.
 - V23 originally cleared all condition history before the edit; V27 defaults to selective migration and still supports the full reset. The event archive and its labels remain; historical profile numbers are slot numbers, not stable identities. Evaluation results remain exportable but the session is invalidated.
 - Flash edits are not atomic across NVS keys. A history-reset failure leaves the model unchanged but can lose history. A model-save failure restores the old model in RAM but the selected history policy has already been applied. A calibration/name failure after successful model save is reported as partial success. Investigate storage warnings before rebooting.
