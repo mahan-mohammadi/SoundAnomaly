@@ -342,7 +342,7 @@ int main(){
   const uint32_t previous=life.expectedHash,rev=profileRevision;const auto first=hashBytes(&store.profiles[0],sizeof(Model));
   paused=false;executeProfile(life);assert(profileResult==2&&profileRevision==rev&&longStore.hour[0].minutes==1);paused=true;
   ++life.expectedHash;executeProfile(life);assert(profileResult==4&&longStore.hour[0].minutes==1);life.expectedHash=previous;
-  life.action=PROFILE_DELETE;life.id=1;life.expectedHash=first;executeProfile(life);assert(profileResult==2&&store.count==4);life.id=4;life.expectedHash=previous;life.action=PROFILE_REPLACE;
+  life.action=PROFILE_DELETE;life.id=1;life.expectedHash=first;life.keepOtherHistory=true;executeProfile(life);assert(profileResult==2&&store.count==4);life.keepOtherHistory=false;life.id=4;life.expectedHash=previous;life.action=PROFILE_REPLACE;
   failLongRemove=true;executeProfile(life);failLongRemove=false;assert(profileResult==6&&store.count==4&&hashBytes(&store.profiles[3],sizeof(Model))==previous);
   failProfiles=true;executeProfile(life);failProfiles=false;assert(profileResult==7&&store.count==4&&profileRevision==rev&&hashBytes(&store.profiles[3],sizeof(Model))==previous&&!mockNvs.count("trend16a")&&!mockNvs.count("trend16b"));assert(saveStore());
   executeProfile(life);assert(profileResult==1&&store.count==4&&profileRevision==rev+1&&hashBytes(&store.profiles[0],sizeof(Model))==first&&conditionCount==0&&longStore.hourCount==0);
@@ -368,6 +368,36 @@ int main(){
   {ConditionWindow w={};w.profile=3;w.mean=1;w.peak=2;for(int n=0;n<61;++n)recordLong(w);assert(longStore.hourCount==25&&longStore.hour[3].minutes==1);assert(saveLongHistory());}
   failNames=true;executeProfile(pendingProfile);failNames=false;assert(profileResult==8&&store.count==3&&loadStore()&&store.count==3);loadLongHistory();assert(!longError&&longStore.hourCount==24&&longStore.hour[0].minutes==1);assert(saveProfileMetadata());
   life.id=3;life.revision=profileRevision;life.expectedHash=hashBytes(&store.profiles[2],sizeof(Model));life.action=PROFILE_DELETE;executeProfile(life);assert(profileResult==1&&store.count==2&&loadStore()&&store.count==2);
+  // Delete from the middle: later profiles renumber, history reset is mandatory, failed saves roll back.
+  {const unsigned n0=store.count;assert(n0==2);
+   Model savedModels[MAX_PROFILES];ScaleProfile savedScales[MAX_PROFILES];ProfileName savedNames[MAX_PROFILES];
+   memcpy(savedModels,store.profiles,sizeof(savedModels));memcpy(savedScales,scaleStore.profiles,sizeof(savedScales));memcpy(savedNames,profileNames,sizeof(savedNames));
+   Model m0=store.profiles[0],m1=store.profiles[1],m2=m1;m2.center[0]+=11;const uint32_t h0=hashBytes(&m0,sizeof(Model)),h2=hashBytes(&m2,sizeof(Model));
+   store.profiles[2]=m2;store.count=3;scaleStore.profiles[2]=ScaleProfile{};scaleStore.profiles[2].modelHash=h2;
+   profileNames[2]=ProfileName{};profileNames[2].hash=h2;strcpy(profileNames[2].name,"Third");
+   liveModels[0]=m0;liveModels[1]=m1;liveModels[2]=m2;assert(saveStore());assert(saveProfileMetadata());refreshProfileCache(false);
+   ProfileEdit del={};del.boot=bootId;del.revision=profileRevision;del.id=1;del.action=PROFILE_DELETE;del.expectedHash=h0;
+   del.keepOtherHistory=true;executeProfile(del);assert(profileResult==2&&store.count==3&&profileRevision==del.revision); // slot history cannot survive renumbering
+   del.keepOtherHistory=false;
+   {ConditionWindow cw={};cw.profile=2;cw.mean=1;cw.peak=2;recordLong(cw);assert(longStore.hour[2].minutes==1);}
+   failProfiles=true;executeProfile(del);failProfiles=false;
+   assert(profileResult==7&&store.count==3&&!memcmp(&store.profiles[0],&m0,sizeof(Model))&&!memcmp(&store.profiles[1],&m1,sizeof(Model))&&!memcmp(&store.profiles[2],&m2,sizeof(Model)));
+   assert(!strcmp(profileNames[2].name,"Third")&&scaleStore.profiles[2].modelHash==h2&&!memcmp(&liveModels[0],&m0,sizeof(Model))&&!memcmp(&liveModels[1],&m1,sizeof(Model))&&!memcmp(&liveModels[2],&m2,sizeof(Model)));
+   assert(saveStore());
+   activeProfile=2;del.revision=profileRevision;const uint32_t rev0=profileRevision;
+   executeProfile(del);
+   assert(profileResult==1&&store.count==2&&profileRevision==rev0+1&&activeProfile==-1);
+   assert(!memcmp(&store.profiles[0],&m1,sizeof(Model))&&!memcmp(&store.profiles[1],&m2,sizeof(Model)));
+   assert(!memcmp(&liveModels[0],&m1,sizeof(Model))&&!memcmp(&liveModels[1],&m2,sizeof(Model)));
+   assert(scaleStore.profiles[1].modelHash==h2&&!strcmp(profileNames[1].name,"Third")&&profileNames[1].hash==h2);
+   assert(longStore.hour[2].minutes==0&&longStore.hourCount==0&&conditionCount==0);
+   assert(loadStore()&&store.count==2&&!memcmp(&store.profiles[1],&m2,sizeof(Model)));loadProfileMetadata();assert(!strcmp(profileNames[1].name,"Third"));
+   {ProfileView v;v=profileView;assert(v.count==2&&v.hashes[1]==h2&&!strcmp(v.names[1],"Third"));}
+   del.revision=profileRevision;del.id=1;del.expectedHash=hashBytes(&store.profiles[0],sizeof(Model));executeProfile(del);assert(profileResult==1&&store.count==1&&!memcmp(&store.profiles[0],&m2,sizeof(Model)));
+   del.revision=profileRevision;del.expectedHash=hashBytes(&store.profiles[0],sizeof(Model));executeProfile(del);assert(profileResult==2&&store.count==1); // last remaining profile is protected
+   memcpy(store.profiles,savedModels,sizeof(savedModels));store.count=n0;memcpy(scaleStore.profiles,savedScales,sizeof(savedScales));memcpy(profileNames,savedNames,sizeof(savedNames));
+   for(unsigned i=0;i<store.count;++i)initAdaptiveProfile(i);memset(drift,0,sizeof(drift));activeProfile=-1;assert(saveStore());assert(saveProfileMetadata());refreshProfileCache(false);
+   std::cout<<"Delete any profile: middle/first removal renumbers slots, forces history reset, rolls back on failed save and reloads\n";}
   paused=wasPaused;
   std::cout<<"V23 lifecycle paused/identity guards, history failure, model failure, full-library replacement, duplicate/stale rejection, explicit confirmation, partial metadata failure, tail deletion and reload passed\n";
  }
@@ -397,6 +427,24 @@ int main(){
   endEvidence();publish(1,0,30,false,true);executeCommand('v');assert(commandResult==1);endEvidence();assert(evaluation.aborted==1&&evaluation.count==1);
   executeCommand('+');assert(commandResult==1&&evaluation.invalidated);executeCommand('-');publish(1,0,30,false,true);executeCommand('v');assert(commandResult==2);executeCommand('z');assert(commandResult==1&&!evaluation.count&&!evaluation.invalidated);paused=oldPaused;
  }
+  // Direct sensitivity setting: exact tenths, range check, evaluation lock, mailbox and HTTP token.
+ {const bool oldPaused=paused;alarmActive=false;collecting=false;fitPending=false;evaluation=Evaluation{};const float oldT=store.threshold;
+  executeThreshold(65);assert(commandResult==1&&store.threshold==6.5f);
+  recordCondition(0,1,0,false);executeThreshold(65);assert(store.threshold==6.5f&&conditionAcc.count==1); // unchanged value keeps the condition window
+  executeThreshold(66);assert(commandResult==1&&store.threshold==6.6f&&!conditionAcc.count); // changed value restarts it
+  executeThreshold(19);assert(commandResult==2&&store.threshold==6.6f);executeThreshold(121);assert(commandResult==2&&store.threshold==6.6f);
+  executeThreshold(20);assert(commandResult==1&&store.threshold==2.0f);executeThreshold(120);assert(commandResult==1&&store.threshold==12.0f);
+  const uint32_t seq=commandSequence;executeThreshold(45);assert(commandSequence==seq+1&&store.threshold==4.5f);
+  evaluation.live.label=1;executeThreshold(80);assert(commandResult==2&&store.threshold==4.5f);evaluation=Evaluation{};
+  server.args={{"token","wrong"},{"tenths","60"}};pendingCommand=0;serveSensitivity();assert(server.status==403&&!pendingCommand);
+  server.args={{"token",controlToken},{"tenths","19"}};serveSensitivity();assert(server.status==400&&!pendingCommand);
+  server.args["tenths"]="121";serveSensitivity();assert(server.status==400);server.args["tenths"]="6.5";serveSensitivity();assert(server.status==400);server.args["tenths"]="";serveSensitivity();assert(server.status==400);server.args["tenths"]="-30";serveSensitivity();assert(server.status==400&&!pendingCommand);
+  server.args["tenths"]="60";serveSensitivity();assert(server.status==202&&pendingCommand=='t');serveSensitivity();assert(server.status==409);
+  assert(!queueCommand('t')); // reserved payload tag
+  dispatchPendingCommand();assert(!pendingCommand&&store.threshold==6.0f&&commandResult==1);
+  server.args={{"token",controlToken},{"cmd","t"}};serveControl();assert(server.status==400);
+  store.threshold=oldT;paused=oldPaused;
+  std::cout<<"Direct sensitivity command: exact tenths, bounds, change detection, evaluation lock, mailbox tag and HTTP validation passed\n";}
  std::cout<<"V18 trial aggregation, score bins, first alarm, absent detection, capacity, gap/nonfinite/empty rejection, HTTP token, stale/start gating, active command locks, real frame feed, configuration invalidation and CSV passed; evaluation state "<<sizeof(Evaluation)<<" bytes, snapshot view "<<sizeof(EvalView)<<" bytes\n";
  // V16: persistent completed-observation blocks, partial resume and alternating checkpoints.
  assert(eraseLongHistory());bootId=42;mockMillis=10000;

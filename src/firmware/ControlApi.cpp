@@ -13,6 +13,14 @@ void serveControl() {
   const bool accepted=queueCommand(cmd[0]);
   server.send(accepted?202:409,"text/plain",accepted?"Queued":"Device busy");
 }
+void serveSensitivity() {
+  // Threshold in tenths (20..120 = 2.0..12.0), parsed as an exact integer: no float parsing on the device.
+  if(!server.hasArg("token") || server.arg("token")!=controlToken) {server.send(403,"text/plain","Invalid token");return;}
+  uint32_t tenths=0;
+  if(!parseU32(server.arg("tenths").c_str(),tenths) || tenths<20 || tenths>120) {server.send(400,"text/plain","Invalid sensitivity");return;}
+  const bool accepted=queueThreshold(unsigned(tenths));
+  server.send(accepted?202:409,"text/plain",accepted?"Queued":"Device busy");
+}
 // Exact unsigned decimal parser (Arduino String and host std::string both use c_str()).
 bool parseU32(const char *p,uint32_t &out){
   if(!p||!*p)return false;

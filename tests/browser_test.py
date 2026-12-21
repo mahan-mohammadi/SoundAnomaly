@@ -23,12 +23,12 @@ long_state=dict(boot=123456,generation=12,saved=1,dirty=0,error=0,partial=[[24,8
 profile_state=dict(boot=123456,revision=1,sequence=0,result=0,error=0,profiles=[dict(name='Fan low speed',hash=123456789),dict(name='Fan high speed',hash=987654321)])
 # Mock browser fetch directly, avoiding network navigation and external services.
 mock_fetch = """() => {
- window.mockCommands=[]; window.mockOffline=false;
+ window.mockCommands=[]; window.mockSens=[]; window.mockOffline=false;
  window.fetch=async (path,options={})=>{
   if(window.mockOffline)throw Error('offline');
   if(path==='/api/long-history')return new Response(JSON.stringify({...window.mockLong,boot:window.mockState.boot}),{status:200});
   if(path==='/api/profiles')return new Response(JSON.stringify({...window.mockProfiles,boot:window.mockState.boot}),{status:200});
-  if(path==='/api/profile'){const a=options.body,d=window.mockProfiles;d.sequence++;if(+a.get('revision')!==d.revision){d.result=4;return new Response('Queued',{status:202});}if(window.mockProfileFail){d.result=3;return new Response('Queued',{status:202});}if(a.get('op')==='rename')d.profiles[+a.get('id')-1].name=a.get('name');else if(['delete','replace'].includes(a.get('op'))){const i=+a.get('id')-1;window.mockHistoryPolicy=a.get('confirm');if(!['KEEP_OTHER_HISTORY','RESET_HISTORY'].includes(a.get('confirm'))||+a.get('hash')!==d.profiles[i].hash||!window.mockState.paused){d.result=2;return new Response('Queued',{status:202});}if(a.get('op')==='delete')d.profiles.pop();else d.profiles[i]={name:'Replacement',hash:777};}else d.profiles.push({name:'Imported',hash:555});d.result=1;d.revision++;return new Response('Queued',{status:202});}
+  if(path==='/api/profile'){const a=options.body,d=window.mockProfiles;d.sequence++;if(+a.get('revision')!==d.revision){d.result=4;return new Response('Queued',{status:202});}if(window.mockProfileFail){d.result=3;return new Response('Queued',{status:202});}if(a.get('op')==='rename')d.profiles[+a.get('id')-1].name=a.get('name');else if(['delete','replace'].includes(a.get('op'))){const i=+a.get('id')-1;window.mockHistoryPolicy=a.get('confirm');if(!['KEEP_OTHER_HISTORY','RESET_HISTORY'].includes(a.get('confirm'))||+a.get('hash')!==d.profiles[i].hash||!window.mockState.paused){d.result=2;return new Response('Queued',{status:202});}if(a.get('op')==='delete')d.profiles.splice(i,1);else d.profiles[i]={name:'Replacement',hash:777};}else d.profiles.push({name:'Imported',hash:555});d.result=1;d.revision++;return new Response('Queued',{status:202});}
   if(path==='/api/status')return new Response(JSON.stringify(window.mockState),{status:200});
   if(path==='/api/cluster'){
    const a=options.body,s=window.mockState;if(a.get('token')!=='demo-token')return new Response('Invalid token',{status:403});
@@ -45,6 +45,11 @@ mock_fetch = """() => {
    if(c==='b'){s.paused=1;s.adaptState=1;s.modelHealth.forEach(m=>{m.locked=0;m.movement=0;m.rollbacks++;});}
    if('1250'.includes(c))Object.assign(s,{collecting:1,valid:0,trainGoal:{'1':1200,'2':3750,'5':9375,'0':18750}[c],trainAccepted:0,progress:0,fitPercent:0,trainQuiet:0,trainRejected:0,trainGaps:0,splitQuiet:[0,0,0]});
    return new Response('Queued',{status:202});
+  }
+  if(path==='/api/sensitivity'){
+   const a=options.body,s=window.mockState,t=+a.get('tenths');if(a.get('token')!=='demo-token')return new Response('Invalid token',{status:403});
+   if(!Number.isInteger(t)||t<20||t>120)return new Response('Invalid sensitivity',{status:400});
+   window.mockSens.push(t);s.commandSequence++;s.commandResult=1;s.threshold=t/10;return new Response('Queued',{status:202});
   }
   throw Error('Unexpected request');
  };
@@ -134,7 +139,15 @@ with sync_playwright() as pw:
 
 
     page.select_option('#analyticsMode','detectors');page.select_option('#analyticsSpan','60')
-    page.locator('.nav a[href="#analytics24"]').click();assert page.locator('.nav a[href="#analytics24"]').get_attribute('aria-current')=='location'
+    assert page.locator('.nmenu').first.is_hidden() and page.locator('#nbtn-monitor').get_attribute('aria-expanded')=='false'
+    page.locator('#nbtn-monitor').click();assert page.locator('#nmenu-monitor').is_visible() and page.locator('#nbtn-monitor').get_attribute('aria-expanded')=='true'
+    page.locator('#nbtn-models').click();assert page.locator('#nmenu-monitor').is_hidden() and page.locator('#nmenu-models').is_visible()
+    page.keyboard.press('Escape');page.locator('#nbtn-models').press('ArrowDown');assert page.locator('#nmenu-models a').first.evaluate('e=>e===document.activeElement')
+    page.keyboard.press('Escape');assert page.locator('#nmenu-models').is_hidden()
+    page.locator('#nbtn-monitor').click();page.locator('.nav a[href="#analytics24"]').click();assert page.locator('.nav a[href="#analytics24"]').get_attribute('aria-current')=='location'
+    assert page.locator('#nmenu-monitor').is_hidden() and 'active' in page.locator('#nbtn-monitor').evaluate('e=>e.parentElement.className')
+    page.locator('#nbtn-device').click();page.mouse.click(5,400);assert page.locator('#nmenu-device').is_hidden() # outside click closes
+    assert page.evaluate("[...document.querySelectorAll('.nmenu a')].every(a=>document.getElementById(a.getAttribute('href').slice(1)))")
     page.evaluate('window.scrollTo(0,0)')
     if len(sys.argv)>1:
         # Fill the same production chart with illustrative browser history for the screenshot only.
@@ -147,15 +160,46 @@ with sync_playwright() as pw:
     page.set_viewport_size({'width':390,'height':844});page.wait_for_timeout(300)
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     assert page.locator('#scaleStatus').inner_text()=='Elevated advisory'
+    # Sensitivity console: draft editing, presets, steppers, apply, apply & save, revert, log, validation
+    page.wait_for_function("document.querySelector('#sensCurrent').textContent==='4.5'")
+    assert page.locator('#sensDraft').inner_text()=='4.5' and page.locator('#sensLevel').inner_text()=='Balanced' and page.locator('#sensApply').is_disabled() and page.locator('#sensState').inner_text()=='Matches device'
+    page.locator('.sens-presets button[data-t="65"]').click();assert page.locator('#sensDraft').inner_text()=='6.5' and page.locator('#sensRange').input_value()=='6.5' and page.locator('#sensApply').is_enabled() and page.locator('#sensState').inner_text()=='Draft not applied'
+    assert page.locator('.sens-presets button[data-t="65"]').get_attribute('aria-pressed')=='true' and page.locator('#sensLevel').inner_text()=='Relaxed'
+    page.locator('button[data-step="5"]').click();assert page.locator('#sensDraft').inner_text()=='7.0';page.locator('button[data-step="-1"]').click();assert page.locator('#sensNum').input_value()=='6.9'
+    page.locator('#sensNum').fill('7.3');assert page.locator('#sensDraft').inner_text()=='7.3'
+    page.locator('#sensNum').fill('15');assert page.locator('#sensNum').get_attribute('aria-invalid')=='true' and page.locator('#sensDraft').inner_text()=='7.3'
+    page.locator('#sensNum').fill('');page.locator('#sensNum').press('Tab');assert page.locator('#sensDraft').inner_text()=='7.3'
+    page.locator('#sensRange').evaluate("e=>{e.value='12';e.dispatchEvent(new Event('input',{bubbles:true}))}");assert page.locator('#sensDraft').inner_text()=='12.0'
+    for _ in range(3):page.locator('button[data-step="5"]').click()
+    assert page.locator('#sensDraft').inner_text()=='12.0' # clamped
+    page.locator('#sensRevert').click();assert page.locator('#sensDraft').inner_text()=='4.5' and page.locator('#sensApply').is_disabled() and 'reverted' in page.locator('#sensLog').inner_text()
+    page.locator('#sensRange').evaluate("e=>{e.value='8.2';e.dispatchEvent(new Event('input',{bubbles:true}))}");page.locator('#sensApply').click()
+    page.wait_for_function("document.querySelector('#sensCurrent').textContent==='8.2'");assert page.evaluate('window.mockSens')==[82];assert 'Applied: threshold is now 8.2' in page.locator('#sensLog').inner_text() and page.locator('#sensApply').is_disabled() and page.locator('#threshold').inner_text()=='8.20'
+    page.locator('.sens-presets button[data-t="30"]').click();page.locator('#sensApplySave').click();page.wait_for_function("document.querySelector('#sensLog').textContent.includes('Saved to flash')")
+    assert page.evaluate('window.mockSens')==[82,30] and page.evaluate('window.mockCommands')==['s'] and page.locator('#sensCurrent').inner_text()=='3.0'
+    update(fitting=1);page.wait_for_function("document.querySelector('#sensRange').disabled===false");page.locator('.sens-presets button[data-t="90"]').click();page.wait_for_function("document.querySelector('#sensApply').disabled");update(fitting=0);page.locator('#sensRevert').click()
+    update(alarm=1);page.locator('.sens-presets button[data-t="90"]').click();page.wait_for_function("!document.querySelector('#sensApply').disabled");assert page.locator('#sensApplySave').is_disabled();update(alarm=0);page.locator('#sensRevert').click()
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    page.locator('#sensClear').click();assert page.locator('#sensLog .logline').count()==0
+    page.evaluate('window.mockSens=[];window.mockCommands=[]');page.locator('.sens-presets button[data-t="45"]').click();page.locator('#sensApply').click();page.wait_for_function("document.querySelector('#sensCurrent').textContent==='4.5'");update(threshold=4.5);page.evaluate('window.mockSens=[];window.mockCommands=[]')
     page.locator('#profile17Name').fill('Fan idle');page.wait_for_timeout(1200);assert page.locator('#profile17Name').input_value()=='Fan idle';page.locator('#profile17Rename').click();page.wait_for_function("document.querySelector('#profile17Message').textContent==='Saved'");assert 'Fan idle' in page.locator('#profile17Rows').inner_text()
     page.evaluate('window.mockProfileFail=true');page.locator('#profile17Name').fill('Unsaved');page.locator('#profile17Rename').click();page.wait_for_function("document.querySelector('#profile17Message').textContent==='Storage failed'");assert 'Fan idle' in page.locator('#profile17Rows').inner_text();page.evaluate('window.mockProfileFail=false')
     page.locator('#profile17File').set_input_files({'name':'test.sa17','mimeType':'text/plain','buffer':b'0'*7552});page.locator('#profile17Import').click();page.wait_for_function("document.querySelector('#profile17Slots').textContent==='1 / 4'");assert 'Imported' in page.locator('#profile17Rows').inner_text()
     page.evaluate('window.mockProfiles.profiles.pop();window.mockProfiles.revision++;profile17Fetch=0');page.wait_for_function("document.querySelector('#profile17Slots').textContent==='2 / 4'")
     assert page.locator('#profile23Replace').is_disabled() and page.locator('#profile23Delete').is_disabled()
-    update(paused=1);page.select_option('#profile17Id','1');page.wait_for_function("!document.querySelector('#profile23Replace').disabled");assert page.locator('#profile23Delete').is_disabled()
+    update(paused=1);page.select_option('#profile17Id','1');page.wait_for_function("!document.querySelector('#profile23Replace').disabled");assert page.locator('#profile23Delete').is_enabled()
     page.locator('#profile23Replace').click();page.wait_for_function("document.querySelector('#profile17Rows').textContent.includes('Replacement')");assert page.locator('#profile17Slots').inner_text()=='2 / 4';assert page.evaluate('window.mockHistoryPolicy')=='KEEP_OTHER_HISTORY'
     page.select_option('#profileHistoryPolicy','RESET_HISTORY');page.select_option('#profile17Id','2');page.locator('#profile23Delete').click();page.wait_for_function("document.querySelector('#profile17Slots').textContent==='3 / 4'");assert page.locator('#profile23Delete').is_disabled();assert page.evaluate('window.mockHistoryPolicy')=='RESET_HISTORY'
     page.evaluate("window.mockProfiles.profiles.push({name:'Fan high speed',hash:987654321});window.mockProfiles.revision++;profile17Fetch=0");page.wait_for_function("document.querySelector('#profile17Slots').textContent==='2 / 4'");update(paused=0)
+    # Delete any profile: first/middle deletion renumbers later profiles and forces a full history reset
+    update(paused=1);page.wait_for_function("!document.querySelector('#profile17Rows .rowdel').disabled")
+    page.select_option('#profileHistoryPolicy','KEEP_OTHER_HISTORY');page.select_option('#profile17Id','1');page.locator('#profile23Delete').click()
+    page.wait_for_function("document.querySelector('#profile17Slots').textContent==='3 / 4'");assert page.evaluate('window.mockHistoryPolicy')=='RESET_HISTORY';assert 'Fan high speed' in page.locator('#profile17Rows').inner_text()
+    assert page.locator('#profile23Delete').is_disabled() and page.locator('#profile17Rows .rowdel').is_disabled() # the last remaining profile is protected
+    page.evaluate("window.mockProfiles.profiles.push({name:'Fan low speed',hash:123456789});window.mockProfiles.revision++;profile17Fetch=0");page.wait_for_function("document.querySelector('#profile17Slots').textContent==='2 / 4'")
+    page.wait_for_function("!document.querySelector('#profile17Rows .rowdel').disabled");page.locator('#profile17Rows tr').nth(0).locator('.rowdel').click()
+    page.wait_for_function("document.querySelector('#profile17Slots').textContent==='3 / 4'");assert 'Fan low speed' in page.locator('#profile17Rows').inner_text() and 'Fan high speed' not in page.locator('#profile17Rows').inner_text()
+    page.evaluate("window.mockProfiles.profiles.splice(0,9,{name:'Replacement',hash:777},{name:'Fan high speed',hash:987654321});window.mockProfiles.revision++;profile17Fetch=0");page.wait_for_function("document.querySelector('#profile17Slots').textContent==='2 / 4'");update(paused=0)
     assert 'Fan rattle' in page.locator('#clusters').inner_text();assert 'overlap' in page.locator('#clusters').inner_text()
     page.select_option('#eventFilter','1');assert page.locator('#history tr').count()==1;assert 'Fan rattle' in page.locator('#history').inner_text()
     page.select_option('#eventFilter','all');page.locator('#clusterLabel').fill('Motor hum');page.wait_for_timeout(650);assert page.locator('#clusterLabel').input_value()=='Motor hum'

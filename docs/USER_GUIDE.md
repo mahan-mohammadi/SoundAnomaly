@@ -106,7 +106,7 @@ Most live charts are browser history, not permanent device logs. Reconnect or re
 
 ## 7. Control learning and sensitivity
 
-Use **+** to make the alarm less sensitive and **-** to make it more sensitive. Save thresholds explicitly. Threshold adjustment cannot compensate for an unrepresentative training profile.
+Use the **Alarm sensitivity** panel (Monitor menu, then Sensitivity): drag the slider, type a value from 2.0 to 12.0, step by 0.1 or 0.5, or pick a preset, then press **Apply** (active until restart) or **Apply & save** (also stored in flash). A higher threshold is less sensitive; a lower one is more sensitive. The panel compares the live score with your draft threshold and logs each change in its console. Over serial, **+** and **-** still step the threshold by 0.5. Save thresholds explicitly. Threshold adjustment cannot compensate for an unrepresentative training profile.
 
 Adaptation modifies a working copy, while the fitted baseline remains protected. Use the pause and restore controls when a stable comparison is needed.
 
@@ -147,7 +147,7 @@ The Profiles panel can:
 - Export a fitted model as `.sa17`.
 - Import a compatible model into an empty slot.
 - Replace an existing profile.
-- Delete a profile if another remains.
+- Delete any profile if another remains, using the Delete button in its row or Delete selected profile. Deleting a profile other than the last moves later profiles up one number, so all condition and long-term history is reset automatically; deleting the last profile can keep the other profiles' history.
 
 Backups contain fitted models and optional scale calibration. They do not contain raw audio, adaptive working weights, event labels, or all monitoring history.
 

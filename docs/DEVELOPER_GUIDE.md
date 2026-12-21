@@ -208,6 +208,11 @@ The dashboard communicates over the local ESP32 AP.
 | `GET /evaluation.csv` | Operator-labeled trial results |
 | `POST /api/control` | Serialized control commands |
 | `POST /api/cluster` | Recurring-group labels and centroid freeze state |
+| `POST /api/sensitivity` | Set the alarm threshold directly: `token` and `tenths` (integer 20..120) |
+
+`/api/sensitivity` parses `tenths` with `parseU32` (no float parsing on the device) and queues mailbox tag `t`; `executeThreshold()` sets `store.threshold=tenths/10`, restarts the condition window when the value changes, invalidates evaluation and is refused during an evaluation trial. It reports through `commandSequence` and `commandResult` like any command.
+
+Any profile slot can be deleted. `closeSlot()` shifts profiles, scales, names, drift, live models and adaptation health together, `reopenSlot()` undoes it if the model write fails, and `activeProfile` is reset to -1. Deleting before the last slot renumbers later profiles, so `KEEP_OTHER_HISTORY` is rejected and a full history reset is required.
 
 HTTP `202` means a valid command was queued, not that flash storage or a model edit succeeded. Poll `/api/status` for the corresponding sequence and result fields.
 

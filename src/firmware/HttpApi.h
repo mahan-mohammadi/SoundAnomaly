@@ -11,6 +11,7 @@ void serveConditionCSV();
 void serveLongHistory(bool csv);
 void serveEvaluationCSV();
 void serveControl();
+void serveSensitivity();
 bool parseU32(const char *p,uint32_t &out);
 void serveLabel();
 void serveProfiles();

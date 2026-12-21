@@ -7,6 +7,7 @@ namespace soundanomaly {
 bool queueCommand(char command);
 bool queueLabel(const LabelEdit &edit);
 bool queueProfile(const ProfileEdit &edit);
+bool queueThreshold(unsigned tenths);
 void dispatchPendingCommand();
 
 } // namespace soundanomaly

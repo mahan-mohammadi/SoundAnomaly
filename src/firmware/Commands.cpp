@@ -70,6 +70,16 @@ void executeCommand(int c) {
   }
   Serial.printf("# Command %c result %d\n",c,commandResult);
 }
+void executeThreshold(unsigned tenths){
+  commandResult=1;++commandSequence;
+  if(tenths<20||tenths>120||evaluation.live.label){commandResult=2;}
+  else{
+    portENTER_CRITICAL(&snapshotMux);evaluation.invalidate();portEXIT_CRITICAL(&snapshotMux);
+    const float next=float(tenths)/10.0f;
+    if(next!=store.threshold){discardCondition();store.threshold=next;}
+  }
+  Serial.printf("# Sensitivity threshold %u.%u result %d\n",tenths/10,tenths%10,commandResult);
+}
 void executeLabel(const LabelEdit &edit){
   ++labelSequence;labelResult=2;
   if(evaluation.live.label)return;
