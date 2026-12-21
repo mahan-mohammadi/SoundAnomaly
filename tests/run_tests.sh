@@ -18,7 +18,7 @@ for source in ../src/firmware/*.cpp ../DashboardPage.cpp; do
     "$cxx" "${flags[@]}" -c "$source" -o "$obj"
     objects+=("$obj")
 done
-"$cxx" "${flags[@]}" -x c++ -c ../SoundAnomalyV29.ino -o "$build/sketch.o"
+"$cxx" "${flags[@]}" -x c++ -c ../SoundAnomaly.ino -o "$build/sketch.o"
 if [[ ${SANITIZE:-0} != 1 ]]; then python3 ../tools/check_symbols.py "${objects[@]}" "$build/sketch.o"; fi
 for test in link_smoke test reliability_test modularity_test symbol_collision_test; do
     "$cxx" "${flags[@]}" -c "$test.cpp" -o "$build/$test.o"

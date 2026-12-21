@@ -97,7 +97,7 @@ The script does not upload, erase, or modify a device.
 ## Project layout
 
 ```text
-SoundAnomalyV29.ino       Thin Arduino setup()/loop() entry point
+SoundAnomaly.ino       Thin Arduino setup()/loop() entry point
 src/firmware/             Independently compiled firmware modules
 DashboardPage.cpp         Generated embedded dashboard
 web/dashboard.html        Editable dashboard source

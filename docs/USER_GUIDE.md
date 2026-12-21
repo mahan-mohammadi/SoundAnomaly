@@ -31,12 +31,12 @@ Wire the board with power off:
 
 Keep wiring short and confirm the board pinout. Do not assume GPIO labels are the same on every ESP32-S3 development board.
 
-The full project folder must remain intact. In particular, keep `src/firmware/`, `DashboardPage.cpp`, `DashboardPage.h`, `Firmware.h`, `SoundAnomalyV29.ino`, and `partitions.csv` together.
+The full project folder must remain intact. In particular, keep `src/firmware/`, `DashboardPage.cpp`, `DashboardPage.h`, `Firmware.h`, `SoundAnomaly.ino`, and `partitions.csv` together.
 
 ## 3. Install the firmware
 
 1. Install Arduino ESP32 core 3.2.1.
-2. Open `SoundAnomalyV29.ino` in Arduino IDE.
+2. Open `SoundAnomaly.ino` in Arduino IDE.
 3. Select the ESP32-S3 board and appropriate USB CDC settings.
 4. Select OPI PSRAM, QIO flash mode, 16 MB flash, and the custom partition scheme.
 5. Use `partitions.csv` from the repository.

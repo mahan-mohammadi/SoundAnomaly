@@ -25,7 +25,7 @@ def check(headers=False):
         if p.suffix=='.h':assert '#pragma once' in text, f'No include guard: {p}'
         if p.parent==CORE or p.parent==ROOT:
             assert 'using namespace soundanomaly' not in text, f'Namespace leak: {p}'
-    assert (ROOT/'SoundAnomalyV29.ino').is_file()
+    assert (ROOT/'SoundAnomaly.ino').is_file()
     print(f'V29 module layout: {len(modules)} separately compiled core sources, no implementation inclusions')
     if headers:
         hs=sorted(CORE.glob('*.h'))+sorted(ROOT.glob('*.h'))

@@ -5,7 +5,7 @@ This guide explains how to build, test, and modify SoundAnomaly V29.
 ## 1. Project map
 
 ```text
-SoundAnomalyV29.ino       Arduino setup/loop wrapper
+SoundAnomaly.ino       Arduino setup/loop wrapper
 src/firmware/*.cpp        29 firmware implementation modules
 src/firmware/*.h          Module declarations and shared types
 Firmware.h                Public firmware entry points

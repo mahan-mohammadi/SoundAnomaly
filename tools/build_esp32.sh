@@ -17,7 +17,7 @@ out=${BUILD_DIR:-$(mktemp -d)}
 mkdir -p "$out"
 arduino-cli compile --fqbn "$fqbn" --warnings all --output-dir "$out" "$root"
 # Check the actual binary against the smaller application-slot size, not the menu maximum.
-python3 - "$out/SoundAnomalyV29.ino.bin" <<'PY'
+python3 - "$out/SoundAnomaly.ino.bin" <<'PY'
 import sys, pathlib
 n=pathlib.Path(sys.argv[1]).stat().st_size
 assert 0<n<=0x400000, f'Application image {n} bytes exceeds 4 MiB slot'
